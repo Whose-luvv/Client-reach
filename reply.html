@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Opening your email</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 20px;color:#14231d}
+  a.btn{display:inline-block;background:#0b3d2e;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:600}
+  pre{white-space:pre-wrap;background:#f2f5f3;padding:14px;border-radius:10px}
+</style>
+</head>
+<body>
+<p id="msg">Opening your email app with the reply ready…</p>
+<p><a class="btn" id="open" href="#">Open email</a></p>
+<pre id="body"></pre>
+<script>
+  // Builds a mailto: link from ?to=&s=&b= and opens it. Used by the daily lead digest,
+  // because Telegram buttons can only open https links.
+  const p = new URLSearchParams(location.search);
+  const to = p.get("to") || "", s = p.get("s") || "", b = p.get("b") || "";
+  const ok = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(to);
+  if (ok) {
+    const url = "mailto:" + to + "?subject=" + encodeURIComponent(s) + "&body=" + encodeURIComponent(b);
+    document.getElementById("open").href = url;
+    document.getElementById("body").textContent = "To: " + to + "\n\n" + b;
+    location.href = url;
+  } else {
+    document.getElementById("msg").textContent = "This link has no valid email address.";
+    document.getElementById("open").style.display = "none";
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+{
+  "me": {
+    "first_name": "Lavish",
+    "page": "https://whose-luvv.github.io/Client-reach/",
+    "pitch": "I'm a Python developer in India who builds Flask backends, REST APIs, automation scripts and clean websites, and I work with clients from the US to Australia.",
+    "pitch_lower": "I build Flask backends, REST APIs, automation scripts and clean websites for clients across time zones."
+  },
+  "core_skills": [
+    "python",
+    "flask",
+    "django",
+    "fastapi",
+    "web scraping",
+    "scraping",
+    "scraper",
+    "opencv",
+    "computer vision",
+    "chatbot",
+    "llm",
+    "openai",
+    "langchain",
+    "generative ai"
+  ],
+  "extra_skills": [
+    "backend",
+    "back-end",
+    "rest api",
+    "api",
+    "automation",
+    "html",
+    "css",
+    "javascript",
+    "website",
+    "landing page",
+    "web app",
+    "frontend",
+    "front-end",
+    "full stack",
+    "full-stack"
+  ],
+  "exclude_patterns": [
+    "us citizens? only",
+    "security clearance",
+    "must be (located|based) in the (us|usa|united states)",
+    "\\bw2 only\\b",
+    "seeking work",
+    "\\b(us|usa|u\\.s\\.)[- ]only\\b",
+    "us/canada only",
+    "\\b(canada|eu|eea|uk) only\\b",
+    "remote \\(?(us|usa|eu|eea|uk|canada)\\)?(?![a-z])",
+    "commission[- ]only"
+  ],
+  "ok_locations": [
+    "anywhere",
+    "worldwide",
+    "global",
+    "india",
+    "asia",
+    "apac"
+  ],
+  "max_per_run": 15
+}
