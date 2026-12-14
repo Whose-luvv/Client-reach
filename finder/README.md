@@ -1,6 +1,6 @@
 # Daily client finder
 
-Every morning at 9:00 AM India time, GitHub runs `find_leads.py` for free. It looks for new public posts where someone asks for a Python, Flask or web developer, writes a short reply in your name with your site link, and sends you the list on Telegram or by email.
+Every day at 9:00 AM and 8:00 PM India time, GitHub runs `find_leads.py` for free. It looks for new public posts where someone asks for a Python, Flask or web developer, writes a short reply in your name with your site link, and sends you the list on Telegram or by email.
 
 It never messages anyone. You read each post and send the reply yourself, with one tap.
 
@@ -61,6 +61,7 @@ Edit `finder/config.json`:
 - `exclude_patterns`: posts to skip.
 - `me.pitch`: the sentence about you in every reply.
 - `max_per_run`: the most posts in one digest.
+- `max_age_days`: posts older than this many days are skipped (3 by default).
 
 ## Notes
 

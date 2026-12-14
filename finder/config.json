@@ -58,5 +58,6 @@
     "asia",
     "apac"
   ],
-  "max_per_run": 15
+  "max_per_run": 15,
+  "max_age_days": 3
 }

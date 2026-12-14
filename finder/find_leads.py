@@ -23,6 +23,7 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from pathlib import Path
@@ -100,6 +101,41 @@ def has_core(text: str) -> bool:
 def blocked(text: str) -> bool:
     low = text.lower()
     return any(re.search(p, low) for p in CONFIG["exclude_patterns"])
+
+
+def parse_time(value) -> float | None:
+    """Unix seconds from an epoch number or an ISO date like 2026-12-10T08:00:00."""
+    if value in (None, ""):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    v = str(value).strip().replace("Z", "+00:00").replace(" ", "T", 1)
+    try:
+        dt = datetime.fromisoformat(v)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.timestamp()
+
+
+def too_old(posted: float | None) -> bool:
+    """Skip posts older than max_age_days. Posts with no date are kept."""
+    if posted is None:
+        return False
+    return time.time() - posted > CONFIG.get("max_age_days", 3) * 86400
+
+
+def age_text(posted: float | None) -> str:
+    if posted is None:
+        return ""
+    hours = max(0, int((time.time() - posted) // 3600))
+    if hours < 1:
+        return "posted just now"
+    if hours < 24:
+        return f"posted {hours} hour{'s' if hours != 1 else ''} ago"
+    days = hours // 24
+    return f"posted {days} day{'s' if days != 1 else ''} ago"
 
 
 def first_line(text: str, n: int = 140) -> str:
@@ -185,6 +221,9 @@ def hn_freelancer_leads(comments=None):
     leads = []
     for c in comments:
         text = clean_text(c.get("comment_text", ""))
+        posted = parse_time(c.get("created_at_i"))
+        if too_old(posted):
+            continue
         head = text[:200].upper()
         if "SEEKING FREELANCER" not in head or head.lstrip().startswith("SEEKING WORK"):
             continue
@@ -195,6 +234,7 @@ def hn_freelancer_leads(comments=None):
         email = find_email(text)
         lead = {
             "id": f"hn:{c['objectID']}",
+            "posted": posted,
             "source": "Hacker News",
             "title": first_line(text),
             "url": url,
@@ -219,6 +259,9 @@ def hn_hiring_leads(comments=None):
     leads = []
     for c in comments:
         text = clean_text(c.get("comment_text", ""))
+        posted = parse_time(c.get("created_at_i"))
+        if too_old(posted):
+            continue
         head = text[:400].lower()
         if not re.search(r"contract|freelance|part[- ]time", head):
             continue
@@ -231,6 +274,7 @@ def hn_hiring_leads(comments=None):
         subject, body = email_reply(skills, "Hacker News", c.get("author"))
         lead = {
             "id": f"hn:{c['objectID']}",
+            "posted": posted,
             "source": "Hacker News (Who is hiring)",
             "title": first_line(text),
             "url": f"https://news.ycombinator.com/item?id={c['objectID']}",
@@ -263,6 +307,9 @@ def remotive_leads(data=None):
             continue
         if not geo_ok(j.get("candidate_required_location", "")):
             continue
+        posted = parse_time(j.get("publication_date"))
+        if too_old(posted):
+            continue
         text = (j.get("title") or "") + "\n" + clean_text(j.get("description", ""))
         skills = skill_hits(text)
         if not has_core(text) or blocked(text):
@@ -270,6 +317,7 @@ def remotive_leads(data=None):
         company = j.get("company_name") or "hiring"
         leads.append({
             "id": f"remotive:{j.get('id')}",
+            "posted": posted,
             "source": "Remotive",
             "title": f"{j.get('title')} at {company} ({j.get('job_type')}, {j.get('candidate_required_location') or 'anywhere'})",
             "url": j.get("url"),
@@ -292,6 +340,9 @@ def jobicy_leads(data=None):
             continue
         if not geo_ok(j.get("jobGeo", "")):
             continue
+        posted = parse_time(j.get("pubDate"))
+        if too_old(posted):
+            continue
         text = (j.get("jobTitle") or "") + "\n" + clean_text(j.get("jobDescription") or j.get("jobExcerpt") or "")
         skills = skill_hits(text)
         if not has_core(text) or blocked(text):
@@ -299,6 +350,7 @@ def jobicy_leads(data=None):
         company = j.get("companyName") or "hiring"
         leads.append({
             "id": f"jobicy:{j.get('id')}",
+            "posted": posted,
             "source": "Jobicy",
             "title": f"{j.get('jobTitle')} at {company} ({', '.join(types)}, {j.get('jobGeo') or 'anywhere'})",
             "url": j.get("url"),
@@ -340,7 +392,8 @@ def telegram_send(token: str, chat_id: str, text: str, buttons=None) -> bool:
 def telegram_message(lead: dict) -> tuple[str, list]:
     e = html.escape
     lines = [f"<b>{e(lead['source'])}</b>: {e(lead['title'])}",
-             f"Matches: {e(', '.join(lead['skills'][:5]))}"]
+             f"Matches: {e(', '.join(lead['skills'][:5]))}"
+             + (f" · {age_text(lead.get('posted'))}" if lead.get("posted") else "")]
     buttons = [{"text": "Open post", "url": lead["url"]}]
     if lead.get("reply_link"):
         lines.append(f"Email: {e(lead['email'])}. Tap Reply to open your email with the message ready.")
@@ -359,7 +412,8 @@ def email_digest(leads: list[dict]) -> str:
     parts = [f"<p>{len(leads)} new posts from people looking for a developer.</p>"]
     for l in leads:
         parts.append("<hr>")
-        parts.append(f"<p><b>{e(l['source'])}</b>: {e(l['title'])}<br>Matches: {e(', '.join(l['skills'][:5]))}</p>")
+        parts.append(f"<p><b>{e(l['source'])}</b>: {e(l['title'])}<br>Matches: {e(', '.join(l['skills'][:5]))}"
+                     + (f" · {e(age_text(l.get('posted')))}" if l.get("posted") else "") + "</p>")
         if l.get("email"):
             mailto = "mailto:" + l["email"] + "?" + urllib.parse.urlencode(
                 {"subject": l["reply_subject"], "body": l["reply_body"]}, quote_via=urllib.parse.quote)
@@ -403,7 +457,7 @@ def main() -> int:
     all_leads = collect()
     new = [l for l in all_leads if l["id"] not in seen_set]
     # emails first: those are one tap to answer
-    new.sort(key=lambda l: (l.get("email") is None, l["source"]))
+    new.sort(key=lambda l: (l.get("email") is None, -(l.get("posted") or 0)))
     new = new[: CONFIG.get("max_per_run", 15)]
     print(f"New since last run: {len(new)}")
 

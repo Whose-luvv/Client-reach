@@ -2,7 +2,8 @@ name: Find clients
 
 on:
   schedule:
-    - cron: "30 3 * * *"   # every day at 9:00 AM India time
+    - cron: "30 3 * * *"    # every day at 9:00 AM India time
+    - cron: "30 14 * * *"   # every day at 8:00 PM India time
   workflow_dispatch:        # lets you run it any time from the Actions tab
 
 permissions:

@@ -1,6 +1,7 @@
 """Run with: python -m unittest finder/test_find_leads.py"""
 import json
 import sys
+import time
 import unittest
 import urllib.parse
 from pathlib import Path
@@ -14,7 +15,7 @@ STORY = "46000000"
 
 def hn(cid, text, parent=STORY, author="acme_cto"):
     return {"objectID": str(cid), "parent_id": int(parent), "story_id": int(STORY),
-            "author": author, "comment_text": text, "created_at_i": 1765000000}
+            "author": author, "comment_text": text, "created_at_i": int(time.time()) - 3600}
 
 
 class Helpers(unittest.TestCase):
@@ -186,6 +187,42 @@ class Threads(unittest.TestCase):
         comments = [hn(20, "Blackbird | Senior full-stack, Python | Contract | Remote (US only)"),
                     hn(21, "Tiny | Python backend | Contract | Remote worldwide")]
         self.assertEqual([l["id"] for l in fl.hn_hiring_leads(comments)], ["hn:21"])
+
+
+class Freshness(unittest.TestCase):
+    def test_old_posts_are_skipped(self):
+        old = hn(30, "SEEKING FREELANCER | Remote | Flask API")
+        old["created_at_i"] = int(time.time()) - 11 * 86400
+        new = hn(31, "SEEKING FREELANCER | Remote | Flask API")
+        self.assertEqual([l["id"] for l in fl.hn_freelancer_leads([old, new])], ["hn:31"])
+
+    def test_job_board_dates(self):
+        now = time.time()
+        iso = lambda days: time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(now - days * 86400))
+        data = {"jobs": [
+            {"id": 1, "url": "https://remotive.com/r/1", "title": "Flask dev", "company_name": "A",
+             "job_type": "contract", "candidate_required_location": "Worldwide", "description": "Flask",
+             "publication_date": iso(1)},
+            {"id": 2, "url": "https://remotive.com/r/2", "title": "Flask dev", "company_name": "B",
+             "job_type": "contract", "candidate_required_location": "Worldwide", "description": "Flask",
+             "publication_date": iso(11)},
+        ]}
+        self.assertEqual([l["id"] for l in fl.remotive_leads(data)], ["remotive:1"])
+        jdata = {"jobs": [
+            {"id": 7, "url": "https://jobicy.com/jobs/7", "jobTitle": "Python contractor", "companyName": "C",
+             "jobTypeSlugs": ["contract"], "jobGeo": "Anywhere", "jobExcerpt": "Python",
+             "pubDate": iso(2).replace("T", " ")},
+            {"id": 8, "url": "https://jobicy.com/jobs/8", "jobTitle": "Python contractor", "companyName": "D",
+             "jobTypeSlugs": ["contract"], "jobGeo": "Anywhere", "jobExcerpt": "Python",
+             "pubDate": iso(9) + "+00:00"},
+        ]}
+        self.assertEqual([l["id"] for l in fl.jobicy_leads(jdata)], ["jobicy:7"])
+
+    def test_age_text_shown(self):
+        lead = fl.hn_freelancer_leads([hn(40, "SEEKING FREELANCER | Flask API")])[0]
+        text, _ = fl.telegram_message(lead)
+        self.assertIn("posted 1 hour ago", text)
+        self.assertEqual(fl.age_text(time.time() - 2 * 86400 - 60), "posted 2 days ago")
 
 
 if __name__ == "__main__":
