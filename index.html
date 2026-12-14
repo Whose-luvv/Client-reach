@@ -203,7 +203,7 @@ if (num.length >= 10) {
     a.target = "_blank";
     a.rel = "noopener";
   }
-} else {
+} else if (!location.hostname.endsWith("github.io")) {
   document.getElementById("note").classList.add("on");
 }
 }
