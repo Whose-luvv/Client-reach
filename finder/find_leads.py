@@ -406,7 +406,14 @@ def freelancer_leads(data_by_query=None):
             top = budget.get("maximum") or budget.get("minimum") or 0
             if top * (cur.get("exchange_rate") or 1) < cfg.get("min_budget_usd", 30):
                 continue
-            job_names = " ".join(j.get("name", "") for j in p.get("jobs") or [])
+            tags = [str(j.get("name", "")).lower() for j in p.get("jobs") or []]
+            wanted = [t.lower() for t in cfg.get("required_tags", [])]
+            if wanted and not any(t in wanted for t in tags):
+                continue  # the client didn't tag a skill of yours
+            unwanted = [t.lower() for t in cfg.get("excluded_tags", [])]
+            if any(t in unwanted for t in tags):
+                continue  # sales, marketing, data entry and similar
+            job_names = " ".join(tags)
             text = f"{p.get('title', '')}\n{job_names}\n{p.get('preview_description') or p.get('description') or ''}"
             skills = skill_hits(text)
             if not skills or blocked(text):

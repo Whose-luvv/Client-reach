@@ -48,7 +48,10 @@
     "us/canada only",
     "\\b(canada|eu|eea|uk) only\\b",
     "remote \\(?(us|usa|eu|eea|uk|canada)\\)?(?![a-z])",
-    "commission[- ]only"
+    "commission[- ]only",
+    "cold[- ]call",
+    "telemarket",
+    "appointment setting"
   ],
   "ok_locations": [
     "anywhere",
@@ -68,15 +71,55 @@
       "django",
       "fastapi",
       "web scraping",
-      "automation",
-      "bug fix",
+      "python script",
+      "bug fix python",
       "fix website",
       "html css",
       "javascript",
       "landing page"
     ],
     "max_bids": 50,
-    "min_budget_usd": 15
+    "min_budget_usd": 15,
+    "required_tags": [
+      "Python",
+      "Flask",
+      "Django",
+      "FastAPI",
+      "Web Scraping",
+      "HTML",
+      "HTML5",
+      "CSS",
+      "CSS3",
+      "JavaScript",
+      "Website Development",
+      "Web Development",
+      "Frontend Development",
+      "Backend Development",
+      "Full Stack Development",
+      "Software Development",
+      "OpenCV",
+      "Computer Vision",
+      "Chatbot",
+      "API Development",
+      "RESTful API"
+    ],
+    "excluded_tags": [
+      "Sales",
+      "Telemarketing",
+      "Lead Generation",
+      "Marketing",
+      "Internet Marketing",
+      "SEO",
+      "Social Media Marketing",
+      "Digital Marketing",
+      "Data Entry",
+      "Virtual Assistant",
+      "Cold Calling",
+      "Appointment Setting",
+      "Customer Service",
+      "Email Marketing",
+      "Business Development"
+    ]
   },
   "himalayas": {
     "queries": [

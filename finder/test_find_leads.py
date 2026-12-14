@@ -302,5 +302,16 @@ class Gigs(unittest.TestCase):
         self.assertEqual(called, ["f"])
 
 
+class GigQuality(unittest.TestCase):
+    def test_sales_and_untagged_projects_skipped(self):
+        data = [{"result": {"projects": [
+            fl_project(1, "Cold calling for SaaS", jobs=("Telemarketing", "Sales"), desc="Python startup needs calls"),
+            fl_project(2, "Lead generation automation", jobs=("Lead Generation", "Python")),
+            fl_project(3, "Python script fix", jobs=("Excel",), desc="python"),   # no skill tag of his
+            fl_project(4, "Fix my Flask app", jobs=("Python", "Flask")),
+        ]}}]
+        self.assertEqual([l["id"] for l in fl.freelancer_leads(data)], ["freelancer:4"])
+
+
 if __name__ == "__main__":
     unittest.main()
