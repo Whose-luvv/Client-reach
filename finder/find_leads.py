@@ -627,6 +627,8 @@ def main() -> int:
             picked.append(l)
     new = picked[: CONFIG.get("max_per_run", 15)]
     print(f"New since last run: {len(new)}")
+    for l in new:
+        print(f"  - [{l['source']}] {l['title']}")
 
     tg_token, tg_chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
     gm_addr, gm_pass = os.environ.get("GMAIL_ADDRESS"), os.environ.get("GMAIL_APP_PASSWORD")
