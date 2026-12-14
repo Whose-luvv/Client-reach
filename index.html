@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lavish Chauhan, Python developer</title>
 <meta name="claude:search" content="A one-page freelance portfolio for a Python backend and frontend developer. Visitors read the services, skills and projects, then tap a WhatsApp button to start a chat with a ready-made message. Clean white page with a deep green band, a drawn laptop and chat bubbles, and a floating chat button. Also known as a developer landing page or personal site.">
-<meta name="description" content="Freelance Python backend and frontend developer in New Delhi. Websites, web apps, APIs, automation and AI features for businesses in the US, UAE, Australia, Canada and India. Message on WhatsApp for a fixed quote.">
+<meta name="description" content="Freelance Python backend and frontend developer in New Delhi. Websites, web apps, APIs, automation and AI features for businesses in the US, UAE, Australia, Canada and India, plus coding help sessions for students. Message on WhatsApp for a fixed quote.">
 <meta property="og:title" content="Lavish Chauhan, freelance Python developer">
 <meta property="og:description" content="Websites, web apps, APIs, automation and AI features. Message on WhatsApp for a fixed quote.">
 <meta property="og:type" content="website">
@@ -73,7 +73,7 @@ footer{padding:22px max(5vw,16px);color:var(--soft);font-size:14px;border-top:1p
 </head>
 <body>
 <div class="note" id="note">Preview only: add your WhatsApp number in the CONFIG block at the bottom of this file before you publish, or the chat buttons won't open WhatsApp.</div>
-<nav><div class="in"><b>Lavish Chauhan</b><a href="#services">Services</a><a href="#work">Work</a><a href="#how">How it works</a><a class="btn wa" data-wa href="#contact" style="min-height:44px;padding:8px 16px"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#walogo"/></svg>WhatsApp</a></div></nav>
+<nav><div class="in"><b>Lavish Chauhan</b><a href="#services">Services</a><a href="#students">Students</a><a href="#work">Work</a><a href="#how">How it works</a><a class="btn wa" data-wa href="#contact" style="min-height:44px;padding:8px 16px"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#walogo"/></svg>WhatsApp</a></div></nav>
 
 <header class="band hero"><div class="in">
  <div>
@@ -129,6 +129,13 @@ footer{padding:22px max(5vw,16px);color:var(--soft);font-size:14px;border-top:1p
  <div class="chips" id="skills"></div>
 </div></section>
 
+<section class="band" id="students"><div class="in">
+ <h2>Coding help for students</h2>
+ <p class="lead">Stuck on a bug, a topic or your final-year project? Book a one-on-one session on WhatsApp or video call. I explain it so you can do it yourself.</p>
+ <div class="grid" id="stu"></div>
+ <p class="small" id="stu-note" style="margin-top:18px;color:var(--soft)"></p>
+</div></section>
+
 <section class="band" id="work"><div class="in">
  <h2>Recent work</h2>
  <p class="lead">A few things I've built. Ask on WhatsApp and I'll show you a demo.</p>
@@ -168,6 +175,13 @@ const CONFIG = {
     {t:"Automation scripts", d:"Python scripts that save hours: data entry, report generation, file processing and scheduled jobs.", m:"Hi Lavish, I want to automate a task with Python."},
     {t:"AI features", d:"Chatbots, document and image reading, and other generative AI and computer vision features added to your product.", m:"Hi Lavish, I'd like to add an AI feature to my product."}
   ],
+  // Help for students. Change the prices any time.
+  students: [
+    {t:"Debug your code", d:"Send your code and the error. We go through it together until it runs and you know why it broke.", p:"₹299 per hour", m:"Hi Lavish, I'm a student and I need help debugging my code. My language and the error: "},
+    {t:"Understand a topic", d:"Python, Flask, HTML, CSS, JavaScript, APIs or databases, explained with your own examples.", p:"₹299 per hour", m:"Hi Lavish, I'm a student and I'd like a session to understand: "},
+    {t:"Final-year project guidance", d:"Pick a project idea, plan it, and get unstuck while you build it, from first commit to demo day.", p:"From ₹1,999 for 5 sessions", m:"Hi Lavish, I'm a student and I'd like guidance on my final-year project. My idea or topic: "}
+  ],
+  studentsNote: "Sessions are for learning. I help you understand and fix your own work, and I don't write assignments for you to submit.",
   skills: ["Python","Flask","REST APIs","Computer vision","Generative AI","HTML","CSS","JavaScript"],
   // Replace or remove these. Keep only work you're happy to show.
   projects: [
@@ -189,6 +203,10 @@ const waUrl = msg => "https://wa.me/" + num + "?text=" + encodeURIComponent(msg 
 
 document.getElementById("svc").innerHTML = CONFIG.services.map(s =>
   `<div class="svc"><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><a data-wa data-msg="${esc(s.m)}" href="#contact">Ask about this</a></div>`).join("");
+document.getElementById("stu").innerHTML = (CONFIG.students || []).map(s =>
+  `<div class="svc"><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><p><b>${esc(s.p)}</b></p><a data-wa data-msg="${esc(s.m)}" href="#contact">Book on WhatsApp</a></div>`).join("");
+document.getElementById("stu-note").textContent = CONFIG.studentsNote || "";
+if (!(CONFIG.students || []).length) document.getElementById("students").remove();
 document.getElementById("skills").innerHTML = CONFIG.skills.map(s => `<span>${esc(s)}</span>`).join("");
 document.getElementById("proj").innerHTML = CONFIG.projects.map(p =>
   `<div class="svc"><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p></div>`).join("");
