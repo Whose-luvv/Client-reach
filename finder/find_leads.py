@@ -37,6 +37,9 @@ HN_SEARCH = "https://hn.algolia.com/api/v1/search"
 HN_SEARCH_DATE = "https://hn.algolia.com/api/v1/search_by_date"
 REMOTIVE = "https://remotive.com/api/remote-jobs?category=software-dev"
 JOBICY = "https://jobicy.com/api/jobs?count=100&industry=engineering"
+FREELANCER = "https://www.freelancer.com/api/projects/0.1/projects/active/"
+HIMALAYAS = "https://himalayas.app/jobs/api/search"
+REMOTEOK = "https://remoteok.com/api"
 
 
 # ---------------------------------------------------------------- helpers
@@ -158,6 +161,20 @@ def email_reply(skills: list[str], source: str, name: str | None = None) -> tupl
         f"{me['first_name']}"
     )
     return subject, body
+
+
+def bid_note(skills: list[str]) -> str:
+    """Bid text for Freelancer.com. No links or contact details: Freelancer
+    doesn't allow them in bids before a project is awarded."""
+    me = CONFIG["me"]
+    need = ", ".join(skills[:3]) if skills else "Python"
+    return (
+        f"Hi, I read your project and I can build it with {need}. "
+        f"{me['pitch']} "
+        "I'll keep you updated as I go and deliver clean, documented code. "
+        "Could you share any extra details or examples, so I can confirm the timeline?\n\n"
+        f"{me['first_name']}"
+    )
 
 
 def apply_note(skills: list[str], company: str) -> str:
@@ -361,6 +378,142 @@ def jobicy_leads(data=None):
     return leads
 
 
+def freelancer_leads(data_by_query=None):
+    """Open projects on Freelancer.com from its public API. You bid on the site."""
+    cfg = CONFIG.get("freelancer", {})
+    if data_by_query is None:
+        data_by_query = []
+        for q in cfg.get("queries", ["python"]):
+            url = FREELANCER + "?" + urllib.parse.urlencode({
+                "query": q, "limit": 50, "job_details": "true", "full_description": "false"})
+            data_by_query.append(get_json(url))
+            time.sleep(2)
+    leads, seen_ids = [], set()
+    for data in data_by_query:
+        for p in ((data or {}).get("result") or {}).get("projects") or []:
+            pid = p.get("id")
+            if pid in seen_ids:
+                continue
+            seen_ids.add(pid)
+            posted = parse_time(p.get("time_submitted"))
+            if too_old(posted):
+                continue
+            bids = (p.get("bid_stats") or {}).get("bid_count") or 0
+            if bids > cfg.get("max_bids", 50):
+                continue
+            cur = p.get("currency") or {}
+            budget = p.get("budget") or {}
+            top = budget.get("maximum") or budget.get("minimum") or 0
+            if top * (cur.get("exchange_rate") or 1) < cfg.get("min_budget_usd", 30):
+                continue
+            job_names = " ".join(j.get("name", "") for j in p.get("jobs") or [])
+            text = f"{p.get('title', '')}\n{job_names}\n{p.get('preview_description') or p.get('description') or ''}"
+            skills = skill_hits(text)
+            if not skills or blocked(text):
+                continue
+            lo, hi = budget.get("minimum"), budget.get("maximum")
+            money = f"{cur.get('code', '')} {int(lo or 0):,}" + (f" to {int(hi):,}" if hi else "+")
+            if cur.get("code") not in (None, "", "USD") and cur.get("exchange_rate"):
+                money += f", about ${round(top * cur['exchange_rate']):,}"
+            kind = "hourly" if p.get("type") == "hourly" else "fixed price"
+            leads.append({
+                "id": f"freelancer:{pid}",
+                "posted": posted,
+                "rank": bids,
+                "source": "Freelancer.com",
+                "title": f"{p.get('title')} ({money}, {kind}, {bids} bids so far)",
+                "url": "https://www.freelancer.com/projects/" + str(p.get("seo_url") or pid),
+                "skills": skills,
+                "email": None,
+                "apply_note": bid_note(skills),
+                "note_label": "Place a bid on the site. Bid text to paste (tap to copy):",
+            })
+    return leads
+
+
+def himalayas_leads(data_by_query=None):
+    """Contract and part-time remote jobs open worldwide, from Himalayas' public API."""
+    cfg = CONFIG.get("himalayas", {})
+    if data_by_query is None:
+        data_by_query = []
+        for q in cfg.get("queries", ["python"]):
+            for et in cfg.get("employment_types", ["Contractor", "Part Time"]):
+                url = HIMALAYAS + "?" + urllib.parse.urlencode(
+                    {"q": q, "employment_type": et, "worldwide": "true", "sort": "recent"})
+                data_by_query.append(get_json(url))
+                time.sleep(2)
+    leads, seen_ids = [], set()
+    for data in data_by_query:
+        for j in (data or {}).get("jobs") or []:
+            guid = j.get("guid") or j.get("applicationLink")
+            if not guid or guid in seen_ids:
+                continue
+            seen_ids.add(guid)
+            if (j.get("employmentType") or "") not in ("Contractor", "Part Time", "Temporary", "Intern"):
+                continue
+            if j.get("employmentType") == "Intern":
+                continue
+            places = j.get("locationRestrictions") or []
+            if places and not any(geo_ok(str(x)) for x in places):
+                continue
+            posted = parse_time(j.get("pubDate"))
+            if too_old(posted):
+                continue
+            text = f"{j.get('title', '')}\n{j.get('excerpt', '')}\n{clean_text(j.get('description', ''))}"
+            if not has_core(text) or blocked(text):
+                continue
+            skills = skill_hits(text)
+            company = j.get("companyName") or "hiring"
+            leads.append({
+                "id": "himalayas:" + guid.rstrip("/").rsplit("/", 1)[-1],
+                "posted": posted,
+                "source": "Himalayas",
+                "title": f"{j.get('title')} at {company} ({j.get('employmentType')}, {', '.join(places) or 'worldwide'})",
+                "url": j.get("applicationLink") or guid,
+                "skills": skills,
+                "email": None,
+                "apply_note": apply_note(skills, company),
+            })
+    return leads
+
+
+def remoteok_leads(data=None):
+    """Remote OK's public API. Most jobs are full-time, so only contract,
+    freelance and part-time ones open worldwide are kept."""
+    if data is None:
+        data = get_json(REMOTEOK)
+    leads = []
+    for j in data or []:
+        if not isinstance(j, dict) or not j.get("id") or not j.get("position"):
+            continue  # the first item is Remote OK's terms notice
+        tags = " ".join(j.get("tags") or [])
+        desc = clean_text(j.get("description", ""))
+        if not re.search(r"\b(contract|contractor|freelance|part[- ]time)\b", (tags + " " + j["position"] + " " + desc[:600]).lower()):
+            continue
+        loc = j.get("location") or ""
+        if loc and not geo_ok(loc):
+            continue
+        posted = parse_time(j.get("epoch") or j.get("date"))
+        if too_old(posted):
+            continue
+        text = f"{j['position']}\n{tags}\n{desc}"
+        if not has_core(text) or blocked(text):
+            continue
+        skills = skill_hits(text)
+        company = j.get("company") or "hiring"
+        leads.append({
+            "id": f"remoteok:{j['id']}",
+            "posted": posted,
+            "source": "Remote OK",
+            "title": f"{j['position']} at {company} ({loc or 'worldwide'})",
+            "url": j.get("url") or f"https://remoteok.com/remote-jobs/{j['id']}",
+            "skills": skills,
+            "email": None,
+            "apply_note": apply_note(skills, company),
+        })
+    return leads
+
+
 # ---------------------------------------------------------------- state
 def load_seen() -> list[str]:
     try:
@@ -399,7 +552,7 @@ def telegram_message(lead: dict) -> tuple[str, list]:
         lines.append(f"Email: {e(lead['email'])}. Tap Reply to open your email with the message ready.")
         buttons.insert(0, {"text": "Reply by email", "url": lead["reply_link"]})
     elif lead.get("apply_note"):
-        lines.append("Apply on the post. Note to paste (tap to copy):")
+        lines.append(lead.get("note_label") or "Apply on the post. Note to paste (tap to copy):")
         lines.append(f"<code>{e(lead['apply_note'])}</code>")
     else:
         lines.append("No email in the post. Reply on the post with (tap to copy):")
@@ -441,10 +594,17 @@ def gmail_send(address: str, app_password: str, subject: str, html_body: str) ->
 # ---------------------------------------------------------------- main
 def collect() -> list[dict]:
     leads = []
-    for name, fn in (("HN freelancer thread", hn_freelancer_leads),
-                     ("HN who is hiring", hn_hiring_leads),
-                     ("Remotive", remotive_leads),
-                     ("Jobicy", jobicy_leads)):
+    sources = {
+        "freelancer": ("Freelancer.com projects", freelancer_leads),
+        "hn_freelancer": ("HN freelancer thread", hn_freelancer_leads),
+        "hn_hiring": ("HN who is hiring", hn_hiring_leads),
+        "remotive": ("Remotive", remotive_leads),
+        "jobicy": ("Jobicy", jobicy_leads),
+        "himalayas": ("Himalayas", himalayas_leads),
+        "remoteok": ("Remote OK", remoteok_leads),
+    }
+    for key in CONFIG.get("sources", list(sources)):
+        name, fn = sources[key]
         found = fn()
         print(f"{name}: {len(found)} matching posts")
         leads.extend(found)
@@ -457,8 +617,15 @@ def main() -> int:
     all_leads = collect()
     new = [l for l in all_leads if l["id"] not in seen_set]
     # emails first: those are one tap to answer
-    new.sort(key=lambda l: (l.get("email") is None, -(l.get("posted") or 0)))
-    new = new[: CONFIG.get("max_per_run", 15)]
+    # emails first (one tap to answer), then projects with the fewest bids, then newest
+    new.sort(key=lambda l: (l.get("email") is None, l.get("rank", 0), -(l.get("posted") or 0)))
+    per_source, picked = {}, []
+    for l in new:
+        n = per_source.get(l["source"], 0)
+        if n < CONFIG.get("max_per_source", 6):
+            per_source[l["source"]] = n + 1
+            picked.append(l)
+    new = picked[: CONFIG.get("max_per_run", 15)]
     print(f"New since last run: {len(new)}")
 
     tg_token, tg_chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")

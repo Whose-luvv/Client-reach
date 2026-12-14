@@ -59,5 +59,38 @@
     "apac"
   ],
   "max_per_run": 15,
-  "max_age_days": 3
+  "max_age_days": 3,
+  "max_per_source": 12,
+  "freelancer": {
+    "queries": [
+      "python",
+      "flask",
+      "django",
+      "fastapi",
+      "web scraping",
+      "automation",
+      "bug fix",
+      "fix website",
+      "html css",
+      "javascript",
+      "landing page"
+    ],
+    "max_bids": 50,
+    "min_budget_usd": 15
+  },
+  "himalayas": {
+    "queries": [
+      "python",
+      "django",
+      "flask"
+    ],
+    "employment_types": [
+      "Contractor",
+      "Part Time"
+    ]
+  },
+  "sources": [
+    "freelancer",
+    "hn_freelancer"
+  ]
 }

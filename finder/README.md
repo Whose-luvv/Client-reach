@@ -6,12 +6,14 @@ It never messages anyone. You read each post and send the reply yourself, with o
 
 ## Where it looks
 
-- **Hacker News "Who is hiring?"**: remote contract, freelance and part-time posts that mention your skills. A new thread starts on the 1st of each month.
-- **Hacker News "Freelancer? Seeking freelancer?"**: posts from people looking for a freelancer. This thread is mostly developers offering work, so expect few matches here.
-- **Remotive** (remotive.com): remote freelance, contract and part-time software jobs open to anywhere or Asia. Listings link back to Remotive.
-- **Jobicy** (jobicy.com): the same kind of remote jobs. Listings link back to Jobicy.
+Out of the box it looks for small paid gigs, like bug fixes, small features and whole small projects:
 
-Posts limited to the US, EU, UK or Canada, full-time jobs, and jobs that don't mention a core skill of yours are skipped. Each post is sent to you only once.
+- **Freelancer.com projects**: people posting fixes and projects for Python, Flask, Django, scraping, automation, HTML, CSS and JavaScript. It skips projects under about $15 and projects that already have more than 50 bids, and lists the ones with the fewest bids first. You bid on Freelancer.com with your own account. The free plan gives 6 bids a month, and Freelancer takes 10% (at least $5) of a fixed-price project you win.
+- **Hacker News "Freelancer? Seeking freelancer?"**: people looking for a freelancer. There are few of these, but they often include an email address.
+
+Job boards (full-time and contract jobs) are built in but switched off: Hacker News "Who is hiring?", Remotive, Jobicy, Himalayas and Remote OK. To turn any of them on, add its name to `sources` in `config.json`: `hn_hiring`, `remotive`, `jobicy`, `himalayas` or `remoteok`. Job board listings link back to the board they came from.
+
+Posts older than 3 days are skipped, and each post is sent to you only once.
 
 ## Set it up (about 10 minutes)
 
@@ -48,6 +50,7 @@ Go to the **Actions** tab. If GitHub asks, press **I understand my workflows, go
 ## How you answer a match
 
 - **Post with an email address**: tap **Reply by email**. Your email app opens with the reply written and addressed. Read it, change anything you like, and send.
+- **Freelancer.com project**: tap **Open post**, set your price, and paste the bid text from the message. It has no links or phone number, because Freelancer doesn't allow them in bids.
 - **Job board post**: tap **Open post** and apply there. The note to paste is in the message.
 - **Post with no email**: open the post and reply there with the note in the message.
 
@@ -60,7 +63,10 @@ Edit `finder/config.json`:
 - `ok_locations`: job board locations that you can work from.
 - `exclude_patterns`: posts to skip.
 - `me.pitch`: the sentence about you in every reply.
+- `sources`: which sites to check.
+- `freelancer`: search words, the most bids, and the smallest budget for Freelancer.com projects.
 - `max_per_run`: the most posts in one digest.
+- `max_per_source`: the most posts from one site in one digest.
 - `max_age_days`: posts older than this many days are skipped (3 by default).
 
 ## Notes

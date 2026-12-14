@@ -225,5 +225,82 @@ class Freshness(unittest.TestCase):
         self.assertEqual(fl.age_text(time.time() - 2 * 86400 - 60), "posted 2 days ago")
 
 
+def fl_project(pid, title, bids=5, hours=2, code="USD", rate=1.0, lo=20, hi=60, jobs=("Python",), desc=""):
+    return {"id": pid, "title": title, "seo_url": f"python/{title.replace(' ', '-')}", "type": "fixed",
+            "time_submitted": int(time.time()) - hours * 3600,
+            "currency": {"code": code, "exchange_rate": rate},
+            "budget": {"minimum": lo, "maximum": hi}, "bid_stats": {"bid_count": bids},
+            "jobs": [{"name": n} for n in jobs], "preview_description": desc}
+
+
+class Gigs(unittest.TestCase):
+    def test_freelancer_filters_and_ranks(self):
+        data = [{"status": "success", "result": {"projects": [
+            fl_project(1, "Fix Flask login bug", bids=3, desc="Login breaks after deploy"),
+            fl_project(2, "Build Django booking site", bids=120),          # too many bids
+            fl_project(3, "Python script", hours=24 * 5),                  # too old
+            fl_project(4, "Logo design", jobs=("Graphic Design",)),        # not his skill
+            fl_project(5, "Landing page fix", jobs=("HTML", "CSS"), code="INR", rate=0.0108, lo=600, hi=1500),
+            fl_project(6, "Tiny tweak", code="INR", rate=0.0108, lo=100, hi=300),  # about $3, too small
+        ]}}, {"result": {"projects": [fl_project(1, "Fix Flask login bug", bids=3)]}}]  # duplicate
+        leads = fl.freelancer_leads(data)
+        self.assertEqual(sorted(l["id"] for l in leads), ["freelancer:1", "freelancer:5"])
+        one = [l for l in leads if l["id"] == "freelancer:1"][0]
+        self.assertIn("USD 20 to 60", one["title"])
+        self.assertIn("3 bids", one["title"])
+        self.assertTrue(one["url"].startswith("https://www.freelancer.com/projects/"))
+        self.assertNotIn("http", one["apply_note"])   # no links in bids
+        five = [l for l in leads if l["id"] == "freelancer:5"][0]
+        self.assertIn("about $16", five["title"])
+        text, buttons = fl.telegram_message(one)
+        self.assertIn("Place a bid", text)
+
+    def test_fewest_bids_first(self):
+        leads = fl.freelancer_leads([{"result": {"projects": [
+            fl_project(1, "Python fix A", bids=30), fl_project(2, "Python fix B", bids=2)]}}])
+        sent = []
+        with mock.patch.object(fl, "collect", return_value=leads), \
+             mock.patch.object(fl, "load_seen", return_value=[]), \
+             mock.patch.object(fl, "save_seen"), \
+             mock.patch.object(fl, "telegram_send", side_effect=lambda *a, **k: sent.append(a) or True), \
+             mock.patch.dict("os.environ", {"TELEGRAM_BOT_TOKEN": "t", "TELEGRAM_CHAT_ID": "c"}, clear=True):
+            fl.main()
+        self.assertIn("Python fix B", sent[1][2])
+        self.assertIn("Python fix A", sent[2][2])
+
+    def test_himalayas(self):
+        now = int(time.time())
+        data = [{"jobs": [
+            {"title": "Python contractor", "companyName": "Ops", "employmentType": "Contractor",
+             "locationRestrictions": [], "pubDate": now - 3600, "excerpt": "Flask API",
+             "applicationLink": "https://himalayas.app/companies/ops/jobs/python?utm_source=api",
+             "guid": "https://himalayas.app/companies/ops/jobs/python"},
+            {"title": "Python dev", "companyName": "FT", "employmentType": "Full Time",
+             "locationRestrictions": [], "pubDate": now, "guid": "https://himalayas.app/companies/ft/jobs/x"},
+            {"title": "Python dev", "companyName": "US", "employmentType": "Contractor",
+             "locationRestrictions": ["United States"], "pubDate": now, "guid": "https://himalayas.app/companies/us/jobs/y"},
+        ]}]
+        leads = fl.himalayas_leads(data)
+        self.assertEqual([l["id"] for l in leads], ["himalayas:python"])
+        self.assertIn("utm_source=api", leads[0]["url"])
+
+    def test_remoteok(self):
+        now = int(time.time())
+        data = [{"legal": "API Terms of Service"},
+                {"id": "1", "position": "Python contractor", "company": "A", "tags": ["python", "contract"],
+                 "location": "Worldwide", "epoch": now, "url": "https://remoteOK.com/remote-jobs/1", "description": ""},
+                {"id": "2", "position": "Python engineer", "company": "B", "tags": ["python"],
+                 "location": "Worldwide", "epoch": now, "description": "Full-time role"}]
+        self.assertEqual([l["id"] for l in fl.remoteok_leads(data)], ["remoteok:1"])
+
+    def test_only_chosen_sources_run(self):
+        called = []
+        with mock.patch.dict(fl.CONFIG, {"sources": ["freelancer"]}), \
+             mock.patch.object(fl, "freelancer_leads", side_effect=lambda: called.append("f") or []), \
+             mock.patch.object(fl, "remotive_leads", side_effect=lambda: called.append("r") or []):
+            fl.collect()
+        self.assertEqual(called, ["f"])
+
+
 if __name__ == "__main__":
     unittest.main()
