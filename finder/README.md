@@ -6,10 +6,9 @@ It never messages anyone. You read each post and send the reply yourself, with o
 
 ## Where it looks
 
-Out of the box it looks for small paid gigs, like bug fixes, small features and whole small projects:
+It checks the Hacker News "Freelancer? Seeking freelancer?" thread for people looking for a freelancer. These posts are rare, but they often include an email address.
 
-- **Freelancer.com projects**: people posting fixes and projects for Python, Flask, Django, scraping, automation, HTML, CSS and JavaScript. It skips projects under about $15 and projects that already have more than 50 bids, and lists the ones with the fewest bids first. You bid on Freelancer.com with your own account. The free plan gives 6 bids a month, and Freelancer takes 10% (at least $5) of a fixed-price project you win.
-- **Hacker News "Freelancer? Seeking freelancer?"**: people looking for a freelancer. There are few of these, but they often include an email address.
+Freelancer.com projects are built in but switched off. To turn them back on, add `freelancer` to `sources` in `config.json`.
 
 Job boards (full-time and contract jobs) are built in but switched off: Hacker News "Who is hiring?", Remotive, Jobicy, Himalayas and Remote OK. To turn any of them on, add its name to `sources` in `config.json`: `hn_hiring`, `remotive`, `jobicy`, `himalayas` or `remoteok`. Job board listings link back to the board they came from.
 
